@@ -5,14 +5,12 @@
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <SptRoot Condition="'$(SptRoot)' == ''">C:\Games\SPT-4.1</SptRoot>
-    <SainDirectory Condition="'$(SainDirectory)' == ''">$(SptRoot)\BepInEx\plugins\SAIN</SainDirectory>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="..\..\src\Mix.cs" Link="Production\Mix.cs" />
     <Compile Include="..\..\src\PersonalityPatch.cs" Link="Production\PersonalityPatch.cs" />
     <Reference Include="SAIN.Preset.Shared" HintPath="$(SainDirectory)\SAIN.Preset.Shared.dll" />
-    <Reference Include="Newtonsoft.Json" HintPath="$(SptRoot)\EscapeFromTarkov_Data\Managed\Newtonsoft.Json.dll" />
-    <Reference Include="Mono.Cecil" HintPath="$(SptRoot)\BepInEx\core\Mono.Cecil.dll" />
+    <Reference Condition="'$(SPTVersion)' == '4.1'" Include="Newtonsoft.Json" HintPath="$(GameAssemblies)\Newtonsoft.Json.dll" />
+    <Reference Include="Mono.Cecil" HintPath="$(BepCore)\Mono.Cecil.dll" />
   </ItemGroup>
 </Project>

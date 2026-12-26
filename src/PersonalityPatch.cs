@@ -13,11 +13,12 @@ internal sealed class PersonalityPatch
     private readonly Func<Mix> _mix;
     private readonly Func<double> _random;
     private readonly Action<string> _warning;
-    private readonly Action<string> _assignmentLog;
+    private readonly Action<SAINBotInfoClass, Personality> _assignmentLog;
     private bool _exceptionReported;
     private bool _missingPresetReported;
 
-    internal PersonalityPatch(Func<Mix> mix, Func<double> random, Action<string> warning, Action<string> assignmentLog)
+    internal PersonalityPatch(Func<Mix> mix, Func<double> random, Action<string> warning,
+        Action<SAINBotInfoClass, Personality> assignmentLog)
     {
         _mix = mix;
         _random = random;
@@ -78,7 +79,7 @@ internal sealed class PersonalityPatch
             _warning("Some weighted personalities are absent from the SAIN preset. Available personalities were reweighted; if none are available, SAIN handles assignment.");
         }
         if (personality.HasValue)
-            _assignmentLog($"{info.Profile.WildSpawnType}: {info.BotOwner?.ProfileId ?? "unknown"} -> {Mix.DisplayName(personality.Value)}");
+            _assignmentLog(info, personality.Value);
         return new Assignment(personality);
     }
 

@@ -1,0 +1,29 @@
+<Project InitialTargets="ValidateSptVersion">
+  <PropertyGroup>
+    <SPTVersion Condition="'$(SPTVersion)' == ''">4.1</SPTVersion>
+    <Version>1.1.0</Version>
+    <BaseIntermediateOutputPath>obj\$(SPTVersion)\</BaseIntermediateOutputPath>
+    <BaseOutputPath>bin\$(SPTVersion)\</BaseOutputPath>
+    <DefaultItemExcludes>$(DefaultItemExcludes);bin/**;obj/**</DefaultItemExcludes>
+  </PropertyGroup>
+  <PropertyGroup Condition="'SPT$(SPTVersion)' == 'SPT4.1'">
+    <SptRoot Condition="'$(SptRoot)' == ''">D:\Games\SPT-4.1</SptRoot>
+    <PluginFramework>netstandard2.1</PluginFramework>
+    <GameAssemblies>$(SptRoot)\EscapeFromTarkov_Data\Managed</GameAssemblies>
+  </PropertyGroup>
+  <PropertyGroup Condition="'SPT$(SPTVersion)' == 'SPT5.0'">
+    <SptRoot Condition="'$(SptRoot)' == ''">D:\Games\SPT5</SptRoot>
+    <PluginFramework>net10.0</PluginFramework>
+    <GameAssemblies>$(SptRoot)\BepInEx\interop</GameAssemblies>
+    <DefineConstants>$(DefineConstants);SPT5</DefineConstants>
+  </PropertyGroup>
+  <PropertyGroup>
+    <SainDirectory Condition="'$(SainDirectory)' == ''">$(SptRoot)\BepInEx\plugins\SAIN</SainDirectory>
+    <BepCore>$(SptRoot)\BepInEx\core</BepCore>
+  </PropertyGroup>
+  <Target Name="ValidateSptVersion">
+    <Error Condition="'$(PluginFramework)' == ''" Text="Set SPTVersion to 4.1 or 5.0." />
+    <Error Condition="!Exists('$(GameAssemblies)\Assembly-CSharp.dll')" Text="Game assemblies missing at $(GameAssemblies). Check SptRoot and launch SPT 5 once to generate interop files." />
+    <Error Condition="!Exists('$(SainDirectory)\SAIN.dll')" Text="SAIN not found at $(SainDirectory)." />
+  </Target>
+</Project>

@@ -45,7 +45,7 @@ internal static class Program
     };
 
     private static PersonalityPatch Adapter(Func<Mix> mix, Func<double> roll, List<string> warnings, List<string>? logs = null)
-        => new(mix, roll, warnings.Add, (logs ?? new List<string>()).Add);
+        => new(mix, roll, warnings.Add, (_, chosen) => logs?.Add(Mix.DisplayName(chosen)));
 
     private static (bool Original, EPersonality Result, PersonalitySettingsClass Settings) Apply(
         PersonalityPatch patch, PersonalityDictionary dictionary, SAINBotInfoClass bot)

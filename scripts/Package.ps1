@@ -1,21 +1,27 @@
 param(
-    [string]$SptRoot = 'C:\Games\SPT-4.1',
+    [string]$SptRoot = '',
     [string]$SainDirectory = '',
-    [switch]$SkipBuild
+    [ValidateSet('4.1','5.0')][string]$SPTVersion = '4.1',
+    [switch]$SkipBuild,
+    [ValidatePattern('^[0-9a-fA-F]{64}$')][string]$RaidTestedSha256
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-if (-not $SainDirectory) { $SainDirectory = Join-Path $SptRoot 'BepInEx\plugins\SAIN' }
+$buildArgs = @('-c', 'Release', '--nologo', "-p:SPTVersion=$SPTVersion")
+if ($SptRoot) { $buildArgs += "-p:SptRoot=$SptRoot" }
+if ($SainDirectory) { $buildArgs += "-p:SainDirectory=$SainDirectory" }
 if (-not $SkipBuild) {
-    & dotnet build (Join-Path $root 'SAINPersonalityMixer.csproj') -c Release --nologo "-p:SptRoot=$SptRoot" "-p:SainDirectory=$SainDirectory"
+    & dotnet build (Join-Path $root 'SAINPersonalityMixer.csproj') @buildArgs
     if ($LASTEXITCODE -ne 0) { throw 'Release build failed.' }
 }
-$dll = Join-Path $root 'bin\Release\netstandard2.1\SAINPersonalityMixer.dll'
+$framework = if ($SPTVersion -eq '5.0') { 'net10.0' } else { 'netstandard2.1' }
+$dll = Join-Path $root "bin\$SPTVersion\Release\$framework\SAINPersonalityMixer.dll"
 $version = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($dll).ProductVersion.Split('+')[0]
-if ($version -ne '1.0.0') { throw "Unexpected release version: $version" }
-$dist = Join-Path $root 'dist'
+$expectedVersion = ([xml](Get-Content (Join-Path $root 'Directory.Build.props') -Raw)).SelectSingleNode('/Project/PropertyGroup/Version').InnerText
+if ($version -ne $expectedVersion) { throw "Unexpected release version: $version" }
+$dist = Join-Path $root "dist\$SPTVersion"
 New-Item -ItemType Directory -Path $dist -Force | Out-Null
-$path = Join-Path $dist "SAIN-Personality-Mixer-$version.zip"
+$path = Join-Path $dist "SAIN-Personality-Mixer-$version-SPT-$SPTVersion.zip"
 $stream = [System.IO.File]::Open($path, [System.IO.FileMode]::Create)
 $zip = [System.IO.Compression.ZipArchive]::new($stream, [System.IO.Compression.ZipArchiveMode]::Create)
 try {
@@ -44,14 +50,16 @@ try {
     $dllHash = (Get-FileHash -LiteralPath $dll -Algorithm SHA256).Hash
     if ($dllHash -ne $zipDllHash) { throw 'Packaged DLL hash mismatch.' }
 } finally { $verify.Dispose() }
+if ($RaidTestedSha256 -and $RaidTestedSha256 -ne $dllHash) { throw 'The packaged DLL differs from the raid-tested build.' }
 $manifest = [ordered]@{
     version = $version
+    sptVersion = $SPTVersion
     createdUtc = [DateTime]::UtcNow.ToString('o')
     package = $path
     packageSha256 = (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash
     dllSha256 = $dllHash
     dependenciesBundled = $false
-    liveRaidValidated = $false
+    liveRaidValidated = $dllHash -eq $RaidTestedSha256
 }
 $manifest | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $dist 'manifest.json') -Encoding utf8
 $manifest | ConvertTo-Json

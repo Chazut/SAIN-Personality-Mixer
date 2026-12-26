@@ -1,23 +1,38 @@
 # Build and validate
 
-Requires the .NET 10 SDK for the regression tests and the local game/SAIN assemblies (not included). The plugin targets .NET Standard 2.1.
+Use the .NET 10 SDK and a local game installation with SAIN installed. Start SPT 5 once so BepInEx can generate its IL2CPP interop assemblies. The SPT 4.1 plugin targets .NET Standard 2.1. The SPT 5 plugin targets .NET 10.
 
 ```powershell
-dotnet build SAINPersonalityMixer.csproj -c Release -p:SptRoot="C:\Games\SPT-4.1"
-dotnet run --project tests/Regression/Regression.csproj -c Release
+./scripts/Package.ps1 -SPTVersion 5.0 -SptRoot 'D:\Games\SPT5'
+./scripts/Package.ps1 -SPTVersion 4.1 -SptRoot 'D:\Games\SPT-4.1'
 ```
 
-Pass `-p:SptRoot="path\to\SPT"` and, if needed, `-p:SainDirectory="path\to\SAIN"` to either command to use a different installation. Building does not install files into the game.
-
-Run `./scripts/Package.ps1` to build and create the installation ZIP in `dist/`. It accepts the same installation paths as PowerShell parameters (`-SptRoot` and `-SainDirectory`). Use `-SkipBuild` to package an existing Release build.
+The two outputs are in `dist/5.0` and `dist/4.1`. The package script accepts `-SainDirectory` for custom SAIN paths and `-SkipBuild` for an existing release build. Building and packaging leave the game untouched.
 
 ## Validation
 
-Automated tests cover weighted assignment, PMC-only filtering, preset reloads, disabled/invalid configurations and cache lifetime. A short solo raid confirmed that the plugin loads and assigns varied personalities. The revised default mix needs longer raid testing; multiplayer has not been validated.
+Run this from the repository root to verify weighted assignment, reloads, cache lifetime and the installed game and SAIN method signatures.
+
+```powershell
+foreach ($version in '5.0', '4.1') {
+    $game = if ($version -eq '5.0') { 'D:\Games\SPT5' } else { 'D:\Games\SPT-4.1' }
+    $tfm = if ($version -eq '5.0') { 'net10.0' } else { 'netstandard2.1' }
+    $build = @('-c', 'Release', "-p:SPTVersion=$version", "-p:SptRoot=$game")
+    dotnet build SAINPersonalityMixer.csproj @build
+    if ($LASTEXITCODE) { throw 'Plugin build failed' }
+    dotnet build tests/Regression/Regression.csproj @build
+    if ($LASTEXITCODE) { throw 'Test build failed' }
+    dotnet "tests/Regression/bin/$version/Release/net10.0/Regression.dll" `
+        "bin/$version/Release/$tfm/SAINPersonalityMixer.dll" "$game/BepInEx/plugins/SAIN" $game
+    if ($LASTEXITCODE) { throw 'Regression failed' }
+}
+```
 
 Enable **F12 > SAIN Personality Mixer > Log assignments** to record each newly mixed PMC in `BepInEx/LogOutput.log`. Configuration is stored in `BepInEx/config/com.chazut.sainpersonalitymixer.cfg`.
 
 ## Integration notes
+
+The SPT 5.0.0 solo Customs checks used Twitch Players. With the normal mix, all nine PMCs kept their rolled personality. With ORBIT enabled and the eight Configuration Manager weights set to force Rat in the test session, all eleven PMCs used Rat. Neither run assigned a personality to any of the other 33 bots. These checks cover assignment and configuration, not the long-run frequency of each outcome. Pass the tested DLL's SHA-256 to `scripts/Package.ps1 -RaidTestedSha256` to mark that exact artifact as raid-tested.
 
 - Only `pmcUSEC` and `pmcBEAR` roles use the mix.
 - The mixer bypasses SAIN's level, equipment, nickname and forced-personality assignment rules, including assignment enable/chance settings. Behavior settings still come from the active SAIN preset.

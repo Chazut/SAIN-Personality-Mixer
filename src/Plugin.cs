@@ -9,16 +9,25 @@ using SAIN.Preset.Shared.Models.Preset.Personalities;
 using SAIN.Preset.Shared.Personalities.BasePersonality;
 using SAIN.SAINComponent.Classes.Info;
 using UnityEngine;
+#if SPT5
+using PluginBase = BepInEx.Unity.IL2CPP.BasePlugin;
+#else
+using PluginBase = BepInEx.BaseUnityPlugin;
+#endif
 
 namespace SAINPersonalityMixer;
 
 [BepInPlugin(Guid, "SAIN Personality Mixer", Version)]
+#if SPT5
+[BepInDependency("me.sol.sain", ">=5.0.0-0 <6.0.0")]
+#else
 [BepInDependency("me.sol.sain", "4.5.1")]
+#endif
 [BepInProcess("EscapeFromTarkov.exe")]
-public sealed class Plugin : BaseUnityPlugin
+public sealed class Plugin : PluginBase
 {
     public const string Guid = "com.chazut.sainpersonalitymixer";
-    public const string Version = "1.0.0";
+    public const string Version = "1.1.0";
     private static PersonalityPatch? _patch;
     private Harmony? _harmony;
     private ConfigEntry<bool> _enabled = null!;
@@ -26,7 +35,12 @@ public sealed class Plugin : BaseUnityPlugin
     private ConfigEntry<float>[] _chances = null!;
     private volatile Mix _mix = new(true, Mix.DefaultWeights());
 
+#if SPT5
+    private BepInEx.Logging.ManualLogSource Logger => Log;
+    public override void Load()
+#else
     private void Awake()
+#endif
     {
         _enabled = Config.Bind("1. General", "Enabled", true, new ConfigDescription(
             "Use this mix for newly spawned PMCs only. Existing bots keep their assigned personality until the raid ends. Scavs, bosses, followers and other bot roles keep SAIN's assignment.",
@@ -57,9 +71,10 @@ public sealed class Plugin : BaseUnityPlugin
             if (target == null || target.ReturnType != typeof(EPersonality))
                 throw new MissingMethodException("Compatible SAIN GetPersonality method was not found.");
             _patch = new PersonalityPatch(() => _mix, () => UnityEngine.Random.value,
-                message => Logger.LogWarning(message), message =>
+                message => Logger.LogWarning(message), (info, chosen) =>
                 {
-                    if (_logAssignments.Value) Logger.LogInfo($"PMC personality: {message}");
+                    if (_logAssignments.Value)
+                        Logger.LogInfo($"PMC personality: {info.Profile.WildSpawnType}: {info.BotOwner?.ProfileId ?? "unknown"} -> {Mix.DisplayName(chosen)}");
                 });
             _harmony = new Harmony(Guid);
             _harmony.Patch(target, prefix: new HarmonyMethod(typeof(Plugin), nameof(Prefix)) { priority = Priority.First });
@@ -79,6 +94,14 @@ public sealed class Plugin : BaseUnityPlugin
     private static bool Prefix(PersonalityDictionary __instance, SAINBotInfoClass __0,
         ref PersonalitySettingsClass __1, ref EPersonality __result)
         => _patch == null || _patch.Apply(__instance, __0, ref __1, ref __result);
+
+#if SPT5
+    public override bool Unload()
+    {
+        OnDestroy();
+        return true;
+    }
+#endif
 
     private void OnDestroy()
     {

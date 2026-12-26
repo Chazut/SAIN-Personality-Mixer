@@ -12,7 +12,15 @@ I wanted to keep a mix of aggressive, cautious and inexperienced PMCs throughout
 
 ## Install
 
-Requires **SPT 4.1.x**, **SAIN 4.5.1** and its dependencies.
+Download the ZIP for your SPT version. Install SAIN and its dependencies first.
+
+| SPT | Required SAIN | ZIP suffix |
+|---|---|---|
+| 4.1.x | 4.5.1 or later for SPT 4.1 | SPT-4.1.zip |
+| 5.0.x | SAIN 5 for SPT 5 | SPT-5.0.zip |
+
+Both builds use the same F12 settings. To keep your mix when moving to SPT 5, copy the file
+**BepInEx/config/com.chazut.sainpersonalitymixer.cfg** to the same location in the new installation while the game is closed.
 
 1. Extract the mod ZIP into your SPT folder.
 2. Open **F12 > SAIN Personality Mixer** and adjust the chances.
@@ -43,12 +51,13 @@ To configure a headless client, set your mix in F12 on your regular game, close 
 | Timmy | 5% |
 | GigaChad | 5% |
 
-Keep the total at 100 for percentages, or let the mod balance it automatically. **Effective chances** shows the result. Zero excludes a personality; all zeros restores SAIN's normal assignment for new bots.
+Keep the total at 100 for percentages, or let the mod balance it automatically. **Effective chances** shows the result. Zero excludes a personality. Setting all chances to zero restores SAIN's normal assignment for new bots.
 
 ## Good to know
 
 - **PMCs only.** Scavs, bosses and other bots keep their usual SAIN assignment.
 - Your SAIN preset still controls combat behavior. The mixer only chooses the personality.
+- For PMCs, the mix takes priority over SAIN's forced personalities and nickname rules, including those from Twitch Players. Disable the mixer to let SAIN choose again for new PMCs.
 - Each PMC gets a random roll, so one raid won't necessarily match the percentages.
 - Changes apply to new bots. Existing bots keep their personality.
 
