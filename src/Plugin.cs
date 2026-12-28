@@ -27,7 +27,7 @@ namespace SAINPersonalityMixer;
 public sealed class Plugin : PluginBase
 {
     public const string Guid = "com.chazut.sainpersonalitymixer";
-    public const string Version = "1.1.0";
+    public const string Version = "2.0.0";
     private static PersonalityPatch? _patch;
     private Harmony? _harmony;
     private ConfigEntry<bool> _enabled = null!;

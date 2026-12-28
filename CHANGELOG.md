@@ -1,7 +1,7 @@
-# 1.1.0
+# 2.0.0 | Take your PMC personality mix to SPT 5
 
 - Added an SPT 5.0 build for BepInEx 6 and SAIN 5. The SPT 4.1 build uses the same assignment logic and configuration.
-- Kept the existing F12 settings, including the eight weights and the effective chances display.
+- Kept the same configuration file, eight weights and effective chances display. You can copy your mix from SPT 4.1.
 - Skipped reading the bot profile ID and formatting assignment messages when logging is disabled.
 
 # 1.0.0

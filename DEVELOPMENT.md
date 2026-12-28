@@ -28,7 +28,7 @@ foreach ($version in '5.0', '4.1') {
 }
 ```
 
-Enable **F12 > SAIN Personality Mixer > Log assignments** to record each newly mixed PMC in `BepInEx/LogOutput.log`. Configuration is stored in `BepInEx/config/com.chazut.sainpersonalitymixer.cfg`.
+Enable **SAIN Personality Mixer > Log assignments** in the configuration manager to record each newly mixed PMC in `BepInEx/LogOutput.log`. Configuration is stored in `BepInEx/config/com.chazut.sainpersonalitymixer.cfg`.
 
 ## Integration notes
 
